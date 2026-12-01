@@ -5,7 +5,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using Microsoft.Extensions.DependencyInjection;
 using MvvmCross.Binding.Bindings;
 using MvvmCross.Hosting;
 
@@ -15,20 +14,20 @@ namespace MvvmCross.Binding.BindingContext
     {
         public static void CreateBindingContext(this IMvxBindingContextOwner view)
         {
-            view.BindingContext = MvxHost.Current!.Services.GetRequiredService<IMvxBindingContext>();
+            view.BindingContext = MvxBindingContextFactory.Create(MvxHost.Current!.Services);
         }
 
         [RequiresUnreferencedCode("This method creates bindings which use reflection and may not be preserved by trimming")]
         public static void CreateBindingContext(this IMvxBindingContextOwner view, string bindingText)
         {
-            view.BindingContext = MvxHost.Current!.Services.GetRequiredService<IMvxBindingContext>().Init(null, view, bindingText);
+            view.BindingContext = MvxBindingContextFactory.Create(MvxHost.Current!.Services).Init(null, view, bindingText);
         }
 
         [RequiresUnreferencedCode("This method creates bindings which use reflection and may not be preserved by trimming")]
         public static void CreateBindingContext(this IMvxBindingContextOwner view,
                                                 IEnumerable<MvxBindingDescription> bindings)
         {
-            view.BindingContext = MvxHost.Current!.Services.GetRequiredService<IMvxBindingContext>().Init(null, view, bindings);
+            view.BindingContext = MvxBindingContextFactory.Create(MvxHost.Current!.Services).Init(null, view, bindings);
         }
 
         /*

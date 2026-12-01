@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MvvmCross.Binding.BindingContext;
 using MvvmCross.Hosting;
@@ -22,7 +21,7 @@ namespace MvvmCross.Platforms.Tvos.Views
             if (!(eventSource is IMvxTvosView))
                 throw new ArgumentException(nameof(eventSource), $"{nameof(eventSource)} should be a {nameof(IMvxTvosView)}");
 
-            TvosView.BindingContext = MvxHost.Current!.Services.GetRequiredService<IMvxBindingContext>();
+            TvosView.BindingContext = MvxBindingContextFactory.Create(MvxHost.Current!.Services);
         }
 
         public override void HandleDisposeCalled(object sender, EventArgs e)
