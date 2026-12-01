@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MvvmCross.Binding.BindingContext;
 using MvvmCross.Hosting;
@@ -22,7 +21,7 @@ namespace MvvmCross.Platforms.Ios.Views
             if (!(eventSource is IMvxIosView))
                 throw new ArgumentException($"{nameof(eventSource)} should be a {nameof(IMvxIosView)}", nameof(eventSource));
 
-            var bindingContext = MvxHost.Current?.Services.GetService<IMvxBindingContext>();
+            var bindingContext = MvxHost.Current is { } host ? MvxBindingContextFactory.CreateOrDefault(host.Services) : null;
             if (bindingContext != null)
                 IosView.BindingContext = bindingContext;
         }
