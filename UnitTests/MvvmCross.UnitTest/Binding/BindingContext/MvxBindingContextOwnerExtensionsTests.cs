@@ -87,6 +87,35 @@ public class MvxBindingContextOwnerExtensionsTests
         await Assert.That(MvxBindingContextFactory.CreateOrDefault(services)).IsSameReferenceAs(context);
     }
 
+    [Test]
+    public async Task CreateDisposesWhatAFailedResolutionLeftBehind()
+    {
+        var dependency = new Dependency();
+        var services = new ServiceCollection();
+        services.AddTransient(_ => dependency);
+        services.AddTransient<IMvxBindingContext, FailingContext>();
+        using var provider = services.BuildServiceProvider();
+
+        await Assert.That(() => MvxBindingContextFactory.Create(provider)).Throws<InvalidOperationException>();
+
+        await Assert.That(dependency.IsDisposed).IsTrue();
+    }
+
+    [Test]
+    public async Task CreateLeavesTheServicesOfALivingContextAlone()
+    {
+        var dependency = new Dependency();
+        var services = new ServiceCollection();
+        services.AddTransient(_ => dependency);
+        services.AddTransient<IMvxBindingContext, DependentContext>();
+        using var provider = services.BuildServiceProvider();
+
+        var context = MvxBindingContextFactory.Create(provider);
+
+        await Assert.That(context).IsTypeOf<DependentContext>();
+        await Assert.That(dependency.IsDisposed).IsFalse();
+    }
+
     [RequiresUnreferencedCode("Registers the binding services, which use reflection.")]
     private static ServiceProvider StartHost(ServiceCollection services)
     {
@@ -107,5 +136,29 @@ public class MvxBindingContextOwnerExtensionsTests
     private sealed class Owner : IMvxBindingContextOwner
     {
         public IMvxBindingContext BindingContext { get; set; }
+    }
+
+    private sealed class Dependency : IDisposable
+    {
+        public bool IsDisposed { get; private set; }
+
+        public void Dispose() => IsDisposed = true;
+    }
+
+    private sealed class DependentContext : MvxBindingContext
+    {
+        public DependentContext(Dependency dependency)
+        {
+            _ = dependency;
+        }
+    }
+
+    private sealed class FailingContext : MvxBindingContext
+    {
+        public FailingContext(Dependency dependency)
+        {
+            _ = dependency;
+            throw new InvalidOperationException("The context could not be created.");
+        }
     }
 }
