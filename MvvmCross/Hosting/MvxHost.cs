@@ -35,8 +35,10 @@ public class MvxHost
 
     private static MvxHost? TryBuildFromTestAccessor()
     {
-        if (TestServiceProviderAccessor == null) return null;
-        var provider = TestServiceProviderAccessor();
+        // Read once: a test resetting the host on another thread can clear it between a check and a call.
+        var accessor = TestServiceProviderAccessor;
+        if (accessor == null) return null;
+        var provider = accessor();
         return provider != null ? new MvxHost(provider) : null;
     }
 

@@ -17,6 +17,11 @@ namespace MvvmCross.Tests
     /// </summary>
     public class MvxIoCSupportingTest
     {
+        // Framework code reads the provider through MvxHost.TestServiceProviderAccessor from any
+        // thread, so a background thread can build it while the test thread is registering. Building,
+        // invalidating and registering hold this lock, so a build never reads the collection while it
+        // changes, and a build made before a registration is never kept after it.
+        private readonly object _servicesLock = new();
         private ServiceCollection _serviceCollection = new();
         private IServiceProvider? _serviceProvider;
 
@@ -27,9 +32,12 @@ namespace MvvmCross.Tests
         {
             get
             {
-                if (_serviceProvider == null)
-                    BuildServices();
-                return _serviceProvider!;
+                lock (_servicesLock)
+                {
+                    if (_serviceProvider == null)
+                        BuildServices();
+                    return _serviceProvider!;
+                }
             }
         }
 
@@ -51,21 +59,29 @@ namespace MvvmCross.Tests
 
         public void Reset()
         {
-            (_serviceProvider as IDisposable)?.Dispose();
-            _serviceProvider = null;
-            _serviceCollection = new ServiceCollection();
-            Ioc = new MvxTestServiceLocator(this);
-            MvxHost.ResetForTesting();
-            // Expose a lazy service provider accessor so framework code (e.g. MvxBindingSingletonCache)
-            // can resolve services even when BuildServices() hasn't been called explicitly yet.
-            MvxHost.TestServiceProviderAccessor = () => Services;
+            lock (_servicesLock)
+            {
+                (_serviceProvider as IDisposable)?.Dispose();
+                _serviceProvider = null;
+                _serviceCollection = new ServiceCollection();
+                Ioc = new MvxTestServiceLocator(this);
+                MvxHost.ResetForTesting();
+                // Expose a lazy service provider accessor so framework code (e.g. MvxBindingSingletonCache)
+                // can resolve services even when BuildServices() hasn't been called explicitly yet.
+                MvxHost.TestServiceProviderAccessor = () => Services;
+            }
         }
 
         public virtual void ClearAll()
         {
-            Reset();
-            InitializeMvxSettings();
-            AdditionalSetup();
+            // Setup adds to the collection directly, so it holds the lock until the registrations are
+            // complete; a build on another thread would otherwise see only part of them, or be kept.
+            lock (_servicesLock)
+            {
+                Reset();
+                InitializeMvxSettings();
+                AdditionalSetup();
+            }
         }
 
         /// <summary>
@@ -74,8 +90,11 @@ namespace MvvmCross.Tests
         /// </summary>
         public void BuildServices()
         {
-            _serviceProvider = _serviceCollection.BuildServiceProvider();
-            MvxHost.InitializeForTesting(_serviceProvider);
+            lock (_servicesLock)
+            {
+                _serviceProvider = _serviceCollection.BuildServiceProvider();
+                MvxHost.InitializeForTesting(_serviceProvider);
+            }
         }
 
         /// <summary>
@@ -84,11 +103,27 @@ namespace MvvmCross.Tests
         /// </summary>
         internal void InvalidateServiceProvider()
         {
-            if (_serviceProvider == null) return;
-            (_serviceProvider as IDisposable)?.Dispose();
-            _serviceProvider = null;
-            MvxHost.ResetForTesting();
-            MvxHost.TestServiceProviderAccessor = () => Services;
+            lock (_servicesLock)
+            {
+                if (_serviceProvider == null) return;
+                (_serviceProvider as IDisposable)?.Dispose();
+                _serviceProvider = null;
+                MvxHost.ResetForTesting();
+                MvxHost.TestServiceProviderAccessor = () => Services;
+            }
+        }
+
+        /// <summary>
+        /// Invalidates the built service provider and adds a registration as one step, so no build on
+        /// another thread can come between them.
+        /// </summary>
+        internal void Register(Action<IServiceCollection> register)
+        {
+            lock (_servicesLock)
+            {
+                InvalidateServiceProvider();
+                register(_serviceCollection);
+            }
         }
 
         protected virtual void InitializeMvxSettings()
@@ -131,16 +166,14 @@ namespace MvvmCross.Tests
         public void RegisterSingleton<TInterface>(TInterface instance)
             where TInterface : class
         {
-            _host.InvalidateServiceProvider();
-            _host.ServiceCollection.AddSingleton(instance);
+            _host.Register(services => services.AddSingleton(instance));
         }
 
         /// <summary>Registers a singleton factory.</summary>
         public void RegisterSingleton<TInterface>(Func<TInterface> factory)
             where TInterface : class
         {
-            _host.InvalidateServiceProvider();
-            _host.ServiceCollection.AddSingleton<TInterface>(_ => factory());
+            _host.Register(services => services.AddSingleton<TInterface>(_ => factory()));
         }
 
         /// <summary>Registers a transient type mapping.</summary>
@@ -148,8 +181,7 @@ namespace MvvmCross.Tests
             where TInterface : class
             where TImpl : class, TInterface
         {
-            _host.InvalidateServiceProvider();
-            _host.ServiceCollection.AddTransient<TInterface, TImpl>();
+            _host.Register(services => services.AddTransient<TInterface, TImpl>());
         }
 
         /// <summary>Resolves a service from the built container.</summary>
