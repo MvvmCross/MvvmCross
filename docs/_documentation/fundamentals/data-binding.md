@@ -760,7 +760,7 @@ LastName.Value = "Hello";
 Mvx.Trace("Current value is {0}", LastName.Value);
 ```
 
-To use FieldBinding, import the Field binding plugin into both your `core` and your UI projects.
+To use FieldBinding, import the Field binding plugin into both your `core` and your UI projects, and call `services.AddMvxFieldBinding()` where you register your services.
 
 **Notes:** 
 
@@ -801,7 +801,7 @@ bound with:
     ItemClick ShowDetail 
 ```
 
-To use MethodBinding, import the Method binding plugin into just your UI projects - there is no 'core' component required for these plugins.
+To use MethodBinding, import the Method binding plugin into just your UI projects - there is no 'core' component required for these plugins - and call `services.AddMvxMethodBinding()` where you register your services.
 
 **Note:** One important feature sometimes used in Windows Xaml binding but poorly supported by MvvmCross is the `CanExecute`/`CanExecuteChanged` functionality on `ICommand`. In Xaml binding this property and event pair can be used to enable/disable UI controls such as buttons.
 
