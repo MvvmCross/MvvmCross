@@ -83,10 +83,19 @@ namespace MvvmCross.Binding
         [RequiresUnreferencedCode("This method registers target bindings that may not be preserved by trimming")]
         protected virtual void RegisterTargetFactory(IServiceCollection services)
         {
-            var targetRegistry = CreateTargetBindingRegistry();
-            FillTargetFactories(targetRegistry);
-            services.TryAddSingleton<IMvxTargetBindingFactoryRegistry>(targetRegistry);
-            services.TryAddSingleton<IMvxTargetBindingFactory>(targetRegistry);
+            // Register the target binding registry as a DI-factory singleton so that
+            // IConfigureMvxTargetBindings implementations (registered by plugins) are
+            // applied when the registry is first resolved from the container.
+            services.TryAddSingleton<IMvxTargetBindingFactoryRegistry>(sp =>
+            {
+                var registry = CreateTargetBindingRegistry();
+                FillTargetFactories(registry);
+                foreach (var configurator in sp.GetServices<IConfigureMvxTargetBindings>())
+                    configurator.Register(registry);
+                return registry;
+            });
+            services.TryAddSingleton<IMvxTargetBindingFactory>(
+                sp => sp.GetRequiredService<IMvxTargetBindingFactoryRegistry>());
         }
 
         protected virtual IMvxTargetBindingFactoryRegistry CreateTargetBindingRegistry()
