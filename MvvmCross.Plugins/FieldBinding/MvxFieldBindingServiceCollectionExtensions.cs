@@ -15,8 +15,9 @@ namespace MvvmCross.Plugin.FieldBinding;
 public static class MvxFieldBindingServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers a hosted service that adds <see cref="MvxFieldSourceBindingFactoryExtension"/>
-    /// to <see cref="IMvxSourceBindingFactoryExtensionHost"/> when the binding system initialises.
+    /// Registers <see cref="MvxFieldSourceBindingFactoryExtension"/> as an
+    /// <see cref="IMvxSourceBindingFactoryExtension"/>, which the binding system adds to
+    /// <see cref="IMvxSourceBindingFactoryExtensionHost"/> when it initialises.
     /// </summary>
     [RequiresUnreferencedCode("MvxFieldBinding requires unreferenced code")]
     public static IServiceCollection AddMvxFieldBinding(this IServiceCollection services)
