@@ -12,6 +12,12 @@ namespace MvvmCross.Binding;
 /// registered into <see cref="IMvxTargetBindingFactoryRegistry"/> when the binding system initialises.
 /// Multiple registrations are supported and all will be applied.
 /// </summary>
+/// <remarks>
+/// Configurators run when the registry is first resolved, after the binding builder's
+/// <c>FillTargetFactories</c> (including any callback passed to <c>AddMvxBindings</c>), in the
+/// order they were registered. A factory registered for the same target type and name replaces
+/// the earlier one, so to override a plugin's binding, register a configurator after the plugin.
+/// </remarks>
 public interface IConfigureMvxTargetBindings
 {
     /// <summary>Called during binding initialisation to register target binding factories.</summary>
