@@ -10,6 +10,11 @@ namespace MvvmCross.Platforms.Android.Views
         : IMvxSingleViewModelCache
     {
         private const string BundleCacheKey = "__mvxVMCacheKey";
+        private const string BundleProcessKey = "__mvxVMCacheProcessKey";
+
+        // The counter restarts in every process, so a bundle saved by an earlier process could match it and get
+        // another view's view model after process death. Bundles therefore also carry a key unique to this process.
+        private readonly string _processKey = Guid.NewGuid().ToString("N");
 
         private int _counter;
 
@@ -21,6 +26,7 @@ namespace MvvmCross.Platforms.Android.Views
             _counter++;
 
             bundle.PutInt(BundleCacheKey, _counter);
+            bundle.PutString(BundleProcessKey, _processKey);
         }
 
         public IMvxViewModel? GetAndClear(Bundle? bundle)
@@ -33,7 +39,8 @@ namespace MvvmCross.Platforms.Android.Views
                 if (_currentViewModel?.TryGetTarget(out var storedViewModel) == true)
                 {
                     var key = bundle.GetInt(BundleCacheKey);
-                    var toReturn = key == _counter ? storedViewModel : null;
+                    var processKey = bundle.GetString(BundleProcessKey);
+                    var toReturn = key == _counter && processKey == _processKey ? storedViewModel : null;
                     return toReturn;
                 }
             }
