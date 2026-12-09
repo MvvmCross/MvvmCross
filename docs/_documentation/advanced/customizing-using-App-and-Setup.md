@@ -130,7 +130,7 @@ This logic says:
 
 * within the Assembly containing the App
 * find all creatable Types - meaning:
-* with public constuctors
+* with public constructors
 * not marked abstract
 * find the interfaces they implement
 * lazily register these types as singletons - meaning:

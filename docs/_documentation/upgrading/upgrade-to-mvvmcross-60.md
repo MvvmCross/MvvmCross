@@ -5,7 +5,7 @@ category: Upgrading
 Order: 3
 ---
 
-This guide assumes you are using MvvmCross 5.6.x. If you are updating your app from a previous version, please look at the appropiate blog posts.
+This guide assumes you are using MvvmCross 5.6.x. If you are updating your app from a previous version, please look at the appropriate blog posts.
 
 The very first thing you will notice when upgrading / installing v6 nugets, is that a readme file will open automatically. 
 Please read the readme instructions carefully, and don't hesitate to jump in and make a PR to improve it if you think anything is missing!
