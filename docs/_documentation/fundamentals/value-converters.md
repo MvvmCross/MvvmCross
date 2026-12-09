@@ -514,7 +514,7 @@ I'm not 100% sure why they've said this, but I believe the main reasons are base
 - concerns with people hiding too much application logic within ValueConverters
 - concerns with performance - especially in list situations where ValueConverters can be executed rapidly for every list item during scrolling.
 
-I personally suspect these concerns are valid - that there can be situations where putting the conversion functionality directly into the ViewModels rather than into the ValueConverters can make apps easier to understand and can help avoid performance issues. However, I also suspect that these concerns are over-stated. I can't see any reason why a developer who makes use of value converters should be any more prone to architectural or performance problems than another deverloper who doesn't. Indeed I'd suspect the reverse.
+I personally suspect these concerns are valid - that there can be situations where putting the conversion functionality directly into the ViewModels rather than into the ValueConverters can make apps easier to understand and can help avoid performance issues. However, I also suspect that these concerns are over-stated. I can't see any reason why a developer who makes use of value converters should be any more prone to architectural or performance problems than another developer who doesn't. Indeed I'd suspect the reverse.
 
 In summary - **ValueConverters are good** - use them.
 
@@ -542,7 +542,7 @@ Tibet binding introduced a new interface into binding - `IMvxValueCombiner` - th
          
 The rules and mechanisms for registering ValueCombiners are similar to those for registering ValueConverters. However, because combiners are not commonly declared in user code, MvvmCross doesn't current perform a Reflection sweep across your Core or UI assemblies. If you do want to add is used by default on the , then a ValueCombiner class named `FooValueCombiner` will be registered under the name `Foo`.
           
-Please be aware that withing the MvvmCross Tibet binding syntax, ValueCombiners and ValueConverters share the same 'registered name' space - because both of them are expressed as 'functions' then it's impossible to have both a `Foo` ValueConverter and a `Foo` ValueCombiner - if both are registered then the ValueConverter will always be used rather than the ValueCombiner. 
+Please be aware that within the MvvmCross Tibet binding syntax, ValueCombiners and ValueConverters share the same 'registered name' space - because both of them are expressed as 'functions' then it's impossible to have both a `Foo` ValueConverter and a `Foo` ValueCombiner - if both are registered then the ValueConverter will always be used rather than the ValueCombiner. 
           
 The API for `IMvxValueCombiner` is significantly more complicated than `IMvxValueConverter` at present and it's tied to ImvxSubStep - which is part of the internal structure of the MvvmCross binding evaluation engine.
 

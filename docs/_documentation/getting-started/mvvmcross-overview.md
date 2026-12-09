@@ -165,7 +165,7 @@ When using MvvmCross, a typical platform project would contain:
 - Optionally, a custom `ViewPresenter` - responsible for deciding how `Views` are shown
 - Custom SDK dependant code - custom controls, gestures, background services, ...
 
-### MvvmCross Platform specific initilization
+### MvvmCross Platform specific initialization
 
 #### iOS
 
