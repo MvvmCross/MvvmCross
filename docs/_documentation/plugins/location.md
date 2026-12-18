@@ -81,7 +81,7 @@ There is a new **preferred** way to access location in Android which is called `
 There are few benefits of using it (over the old approach):
 
 - `Coarse` option means **Low power** mode
-- location still tracked when device's GPS mode chagned
+- location still tracked when device's GPS mode changed
 - the plugin is more power efficient in general
 
 NOTE: the plugin requires GooglePlayServices (which is not installed by default on emulators)

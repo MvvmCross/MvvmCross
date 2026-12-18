@@ -131,7 +131,7 @@ When the `FirstViewModel` makes this request, then the MvvmCross framework will:
 - Locate a `View` to use as a page for `SecondViewModel` within the app - normally this will be `SecondView`.
 - Create a new instance of this `SecondView`.
 - Create a `SecondViewModel` and provide it as the `DataContext` for the new `SecondView`.
-- Ask the platform ViewPresenter to display the `SecondView` in the most appropiate way.
+- Ask the platform ViewPresenter to display the `SecondView` in the most appropriate way.
 - Make the ViewPresenter do the actual navigation.
 
 ### In action - an Android app
@@ -239,7 +239,7 @@ public class DetailNavigationArgs
 }
 ```
 
-- the `MasterViewModel` performs a navigaton with a call like this:
+- the `MasterViewModel` performs a navigation with a call like this:
 
 ```c#
 _navigationService.Navigate<DetailViewModel, DetailNavigationArgs>(new DetailNavigationArgs { Index = 2});

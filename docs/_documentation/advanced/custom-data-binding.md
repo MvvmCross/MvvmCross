@@ -5,8 +5,8 @@ category: Advanced
 order: 3
 ---
 
-This article descibes how to add your own definitions for binding custom views or views, which MvvmCross does not support out of the box in `TwoWay` mode. Or for views that require extra parameters when needing to set them, or if you want to add bindings for views that expose no properties etc.
-In order to do so, you will need to write a Target Binding class which descibes how to bind a specific property and in case of `TwoWay` bindings, which event to listen to value changes on.
+This article describes how to add your own definitions for binding custom views or views, which MvvmCross does not support out of the box in `TwoWay` mode. Or for views that require extra parameters when needing to set them, or if you want to add bindings for views that expose no properties etc.
+In order to do so, you will need to write a Target Binding class which describes how to bind a specific property and in case of `TwoWay` bindings, which event to listen to value changes on.
 
 Typically on iOS and Android a property will have an event indicating it changed. This is a bit different from Windows and Xamarin.Forms, where you normally will have a `DependencyProperty` or `BindableProperty` which describes how to both get and set and how to react to updates to that property. These properties and the responsibility to implement these on those platforms are up to the View itself. In MvvmCross, we have these descriptions outside of the View, meaning in a lot of cases, no modifications are needed in order to add descriptions on how to bind a View.
 
@@ -104,7 +104,7 @@ If you do not wish to specify `For("MyProperty")` you can setup a default bindin
 
 ### Internals Of A Target Binding
 
-All target bindings are a subclass of `MvxTargetBinding`, there are a couple of subclasses of this, which MvvmCross provides, which contain some additions to help prevent issues such as infinte call loops. Adding support for converters, adding platform specifics and overcoming View quirks.
+All target bindings are a subclass of `MvxTargetBinding`, there are a couple of subclasses of this, which MvvmCross provides, which contain some additions to help prevent issues such as infinite call loops. Adding support for converters, adding platform specifics and overcoming View quirks.
 
 This section goes a little bit deeper into what each of these variants provide.
 

@@ -99,7 +99,7 @@ public class MyViewModel : ApiViewModel
 }
 ```
 
-Under-the-hood, the `Initialize` method is used to build `MvxNotifyTask` called `InitializeTask`. This is exposed publically on a `MvxViewModel`, which means that you can bind to it directly from your view! (For example, you could use this to show a loading spinner whilst the `Intialize` method is executing).
+Under-the-hood, the `Initialize` method is used to build `MvxNotifyTask` called `InitializeTask`. This is exposed publically on a `MvxViewModel`, which means that you can bind to it directly from your view! (For example, you could use this to show a loading spinner whilst the `Initialize` method is executing).
 
 
 ## Tombstoning: Saving and restoring the ViewModel's state
@@ -424,7 +424,7 @@ One of the new ViewModel APIs available in Hot Tuna is a SaveState pattern.
 
 This can be implemented in one of two ways:
 
-- using one or more paremeterless methods that return Typed state objects
+- using one or more parameterless methods that return Typed state objects
 - using the override `SavedStateToBundle(IMvxBundle bundle)`
 
 Using a Typed state object:
@@ -559,7 +559,7 @@ If you don't like this `CIRS` (Construction-Init-ReloadState-Start) flow for bui
 
 Monitoring other View/ViewModel lifecycle event across multiple platforms is fairly tricky, especially once developers start experimenting beyond the 'basic' presentation models and start using tabs, splitviews, popups, flyouts, etc
 
-For most viewmodels, it's common to not try to monitor other lifecyle events. This is OK since most viewmodels don't perform any actions and don't consume any resources when the view is not present - so these can just be left to be garbage collected when the system needs the memory back.
+For most viewmodels, it's common to not try to monitor other lifecycle events. This is OK since most viewmodels don't perform any actions and don't consume any resources when the view is not present - so these can just be left to be garbage collected when the system needs the memory back.
 
 For ViewModels which consume low-intensity resources - like timer ticks - then these can generally use the `MvxMessenger` to connect the ViewModel to those resources. This messenger uses **weak referencing** by default and itself sends out subscription change messages when clients subscribe/unsubscribe. Using this method, a developer can allow the background resources to monitor whether the viewmodels are in memory (and referenced by views) - and so the background resources can manage themselves.
    
