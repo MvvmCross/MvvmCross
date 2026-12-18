@@ -26,6 +26,11 @@ namespace MvvmCross.Plugin.Color.Platforms.Android.BindingTargets
                 return;
             }
 
+            RegisterBindings(registry);
+        }
+
+        public static void RegisterBindings(IMvxTargetBindingFactoryRegistry registry)
+        {
             registry.RegisterFactory(new MvxCustomBindingFactory<View>(
                 MvxAndroidColorPropertyBinding.View_BackgroundColor,
                 view => new MvxViewBackgroundColorBinding(view)));

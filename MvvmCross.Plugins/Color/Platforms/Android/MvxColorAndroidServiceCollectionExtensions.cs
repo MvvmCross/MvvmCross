@@ -5,6 +5,9 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using MvvmCross.Binding;
+using MvvmCross.Binding.Bindings.Target.Construction;
+using MvvmCross.Plugin.Color.Platforms.Android.BindingTargets;
 using MvvmCross.UI;
 
 namespace MvvmCross.Plugin.Color.Platforms.Android;
@@ -15,13 +18,21 @@ namespace MvvmCross.Plugin.Color.Platforms.Android;
 public static class MvxColorAndroidServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="MvxAndroidColor"/> as <see cref="IMvxNativeColor"/> and
-    /// adds the common Color value converters.
+    /// Registers <see cref="MvxAndroidColor"/> as <see cref="IMvxNativeColor"/>,
+    /// adds the common Color value converters and the <c>BackgroundColor</c> and
+    /// <c>TextColor</c> target bindings.
     /// </summary>
     public static IServiceCollection AddMvxColor(this IServiceCollection services)
     {
         services.TryAddSingleton<IMvxNativeColor, MvxAndroidColor>();
         services.AddMvxColorConverters();
+        services.AddSingleton<IConfigureMvxTargetBindings, MvxColorTargetBindingRegistration>();
         return services;
+    }
+
+    private sealed class MvxColorTargetBindingRegistration : IConfigureMvxTargetBindings
+    {
+        public void Register(IMvxTargetBindingFactoryRegistry registry)
+            => MvxDefaultColorBindingSet.RegisterBindings(registry);
     }
 }
