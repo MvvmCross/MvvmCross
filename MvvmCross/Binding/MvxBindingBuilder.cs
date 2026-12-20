@@ -58,16 +58,24 @@ namespace MvvmCross.Binding
 
         protected virtual void RegisterSourceFactory(IServiceCollection services)
         {
-            var sourceFactory = CreateSourceBindingFactory();
-            services.TryAddSingleton<IMvxSourceBindingFactory>(sourceFactory);
-            var extensionHost = sourceFactory as IMvxSourceBindingFactoryExtensionHost;
-            if (extensionHost != null)
+            // Register the source binding factory as a DI-factory singleton so that
+            // IMvxSourceBindingFactoryExtension services (registered by plugins) are
+            // added to it, after the built-in extensions, when it is first resolved.
+            services.TryAddSingleton<IMvxSourceBindingFactory>(sp =>
             {
-                RegisterSourceBindingFactoryExtensions(extensionHost);
-                services.TryAddSingleton<IMvxSourceBindingFactoryExtensionHost>(extensionHost);
-            }
-            else
-                MvxLogHost.Default?.Log(LogLevel.Trace, "source binding factory extension host not provided - so no source extensions will be used");
+                var sourceFactory = CreateSourceBindingFactory();
+                if (sourceFactory is IMvxSourceBindingFactoryExtensionHost extensionHost)
+                {
+                    RegisterSourceBindingFactoryExtensions(extensionHost);
+                    foreach (var extension in sp.GetServices<IMvxSourceBindingFactoryExtension>())
+                        extensionHost.Extensions.Add(extension);
+                }
+                else
+                    MvxLogHost.Default?.Log(LogLevel.Trace, "source binding factory extension host not provided - so no source extensions will be used");
+                return sourceFactory;
+            });
+            services.TryAddSingleton<IMvxSourceBindingFactoryExtensionHost>(
+                sp => sp.GetRequiredService<IMvxSourceBindingFactory>() as IMvxSourceBindingFactoryExtensionHost);
         }
 
         protected virtual void RegisterSourceBindingFactoryExtensions(IMvxSourceBindingFactoryExtensionHost extensionHost)
@@ -83,10 +91,19 @@ namespace MvvmCross.Binding
         [RequiresUnreferencedCode("This method registers target bindings that may not be preserved by trimming")]
         protected virtual void RegisterTargetFactory(IServiceCollection services)
         {
-            var targetRegistry = CreateTargetBindingRegistry();
-            FillTargetFactories(targetRegistry);
-            services.TryAddSingleton<IMvxTargetBindingFactoryRegistry>(targetRegistry);
-            services.TryAddSingleton<IMvxTargetBindingFactory>(targetRegistry);
+            // Register the target binding registry as a DI-factory singleton so that
+            // IConfigureMvxTargetBindings implementations (registered by plugins) are
+            // applied when the registry is first resolved from the container.
+            services.TryAddSingleton<IMvxTargetBindingFactoryRegistry>(sp =>
+            {
+                var registry = CreateTargetBindingRegistry();
+                FillTargetFactories(registry);
+                foreach (var configurator in sp.GetServices<IConfigureMvxTargetBindings>())
+                    configurator.Register(registry);
+                return registry;
+            });
+            services.TryAddSingleton<IMvxTargetBindingFactory>(
+                sp => sp.GetRequiredService<IMvxTargetBindingFactoryRegistry>());
         }
 
         protected virtual IMvxTargetBindingFactoryRegistry CreateTargetBindingRegistry()
