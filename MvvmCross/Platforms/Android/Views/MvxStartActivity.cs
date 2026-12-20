@@ -94,11 +94,21 @@ public abstract class MvxStartActivity
             {
                 await BeginStart(startup, GetAppStartHint(bundle));
             }
-            else if (_runningStart is not { IsCompleted: false })
+            else
             {
-                // Finishing while the start is still running would leave the app without an
-                // activity to show the first view model from.
-                Finish();
+                if (_runningStart is { IsCompleted: false } runningStart)
+                {
+                    // Finishing while the start is still running would leave the app without an
+                    // activity to show the first view model from. WhenAny does not rethrow a
+                    // failed start, which the activity that began it reports.
+                    await Task.WhenAny(runningStart);
+                }
+
+                // An instance recreated or closed while it waited is already gone.
+                if (!IsFinishing && !IsDestroyed)
+                {
+                    Finish();
+                }
             }
         }
     }
