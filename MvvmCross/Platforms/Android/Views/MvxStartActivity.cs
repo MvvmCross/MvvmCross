@@ -22,6 +22,9 @@ public abstract class MvxStartActivity
 {
     protected const int NoContent = 0;
 
+    // Static, as the activity can be recreated while the app start it began is still running.
+    private static Task? _runningStart;
+
     private readonly int _resourceId;
 
     private Bundle? _bundle;
@@ -89,13 +92,20 @@ public abstract class MvxStartActivity
         {
             if (!startup.IsStarted)
             {
-                await startup.StartAsync(GetAppStartHint(bundle));
+                await BeginStart(startup, GetAppStartHint(bundle));
             }
-            else
+            else if (_runningStart is not { IsCompleted: false })
             {
+                // Finishing while the start is still running would leave the app without an
+                // activity to show the first view model from.
                 Finish();
             }
         }
+    }
+
+    private static Task BeginStart(IMvxAppStart startup, object? hint)
+    {
+        return _runningStart = startup.StartAsync(hint);
     }
 
     protected virtual object? GetAppStartHint(object? hint = null)
