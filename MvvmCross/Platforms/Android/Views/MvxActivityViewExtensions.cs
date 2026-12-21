@@ -98,7 +98,8 @@ public static class MvxActivityViewExtensions
     private static bool IsActivityTearingDown(Activity? activity)
     {
         if (activity == null) return false;
-        if (activity.IsDestroyed) return true;
+        // A configuration change, such as a rotation, destroys the activity only to recreate it
+        if (activity.IsDestroyed && !activity.IsChangingConfigurations) return true;
         if (activity.IsFinishing) return true;
         return false;
     }
