@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
@@ -153,6 +154,21 @@ namespace MvvmCross.ViewModels
             OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
         }
 
+        /// <summary>
+        /// Replaces <paramref name="oldSize"/> items starting at <paramref name="firstIndex"/> with the specified items.
+        /// A single event is raised: <see cref="NotifyCollectionChangedAction.Replace"/> when the number of items stays the same,
+        /// <see cref="NotifyCollectionChangedAction.Add"/> when no items are replaced,
+        /// <see cref="NotifyCollectionChangedAction.Remove"/> when no new items are given, and
+        /// <see cref="NotifyCollectionChangedAction.Reset"/> when the number of items changes and no single event can describe it.
+        /// </summary>
+        /// <remarks>
+        /// Controls that only support single item notifications, like the WPF <c>ListCollectionView</c>, throw for events that hold more than one item.
+        /// </remarks>
+        /// <param name="items">The replacement items.</param>
+        /// <param name="firstIndex">The index of the first item to replace.</param>
+        /// <param name="oldSize">The number of existing items to replace. A negative number is treated as zero.</param>
+        /// <exception cref="ArgumentNullException">The items list is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The range to replace is outside the collection. The collection is left unchanged.</exception>
         public virtual void ReplaceRange(IEnumerable<T> items, int firstIndex, int oldSize)
         {
             if (items == null)
@@ -160,29 +176,79 @@ namespace MvvmCross.ViewModels
                 throw new ArgumentNullException(nameof(items));
             }
 
+            if (oldSize < 0)
+            {
+                oldSize = 0;
+            }
+
+            if (firstIndex < 0 || firstIndex > Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(firstIndex));
+            }
+
+            if (oldSize > Count - firstIndex)
+            {
+                throw new ArgumentOutOfRangeException(nameof(oldSize));
+            }
+
+            // Read the items completely before changing anything. They may be a query over
+            // this collection, and the copy is also what the event reports.
+            var newItems = items.ToList();
+            var newSize = newItems.Count;
+            if (newSize == 0 && oldSize == 0)
+            {
+                return;
+            }
+
+            var args = CreateReplaceRangeEventArgs(newItems, firstIndex, oldSize);
+
             using (SuppressEvents())
             {
-                var lastIndex = firstIndex + oldSize - 1;
-
-                // If there are more items in the previous list, remove them.
-                while (firstIndex + items.Count() <= lastIndex)
+                var replacedSize = Math.Min(newSize, oldSize);
+                for (var i = 0; i < replacedSize; i++)
                 {
-                    RemoveAt(lastIndex--);
+                    SetItem(firstIndex + i, newItems[i]);
                 }
 
-                foreach (var item in items)
+                // Add the items that did not replace an old one.
+                for (var i = replacedSize; i < newSize; i++)
                 {
-                    if (firstIndex <= lastIndex)
-                        SetItem(firstIndex++, item);
-                    else
-                        Insert(firstIndex++, item);
+                    Insert(firstIndex + i, newItems[i]);
+                }
+
+                // Remove the old items that were not replaced.
+                for (var i = oldSize - 1; i >= newSize; i--)
+                {
+                    RemoveAt(firstIndex + i);
                 }
             }
 
-            // TODO: Emit up to two OnCollectionChangedEvents:
-            //   1. Replace for those items replaced.
-            //   2. Add for items added beyond the original size.
-            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+            OnCollectionChanged(args);
+        }
+
+        private NotifyCollectionChangedEventArgs CreateReplaceRangeEventArgs(List<T> newItems, int firstIndex, int oldSize)
+        {
+            var newSize = newItems.Count;
+            if (oldSize == 0)
+            {
+                return new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, newItems, firstIndex);
+            }
+
+            if (newSize != 0 && newSize != oldSize)
+            {
+                return new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset);
+            }
+
+            // The old items are overwritten or removed, so they are captured before that happens.
+            var oldItems = new T[oldSize];
+            for (var i = 0; i < oldSize; i++)
+            {
+                oldItems[i] = this[firstIndex + i];
+            }
+
+            return newSize == 0
+                ? new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, oldItems, firstIndex)
+                : new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Replace, newItems, oldItems, firstIndex);
         }
 
         /// <summary>
@@ -221,8 +287,13 @@ namespace MvvmCross.ViewModels
         }
 
         /// <summary>
-        /// Removes the current <see cref="MvxObservableCollection{T}"/> instance items of the ones specified in the items collection, raising the minimum required change events.
+        /// Removes the first occurrence of each of the specified items from the current <see cref="MvxObservableCollection{T}"/> instance.
+        /// A single event is raised: <see cref="NotifyCollectionChangedAction.Remove"/> when the removed items are next to each other,
+        /// otherwise <see cref="NotifyCollectionChangedAction.Reset"/>. No event is raised when none of the items is in the collection.
         /// </summary>
+        /// <remarks>
+        /// Controls that only support single item notifications, like the WPF <c>ListCollectionView</c>, throw for events that hold more than one item.
+        /// </remarks>
         /// <param name="items">The collection which items will be removed.</param>
         /// <exception cref="ArgumentNullException">The items list is null.</exception>
         public virtual void RemoveItems(IEnumerable<T> items)
@@ -232,14 +303,73 @@ namespace MvvmCross.ViewModels
                 throw new ArgumentNullException(nameof(items));
             }
 
+            // Nothing is removed while the items are read, so they may be a query over this collection.
+            BitArray toRemove = null;
+            var removeCount = 0;
+            var firstIndex = int.MaxValue;
+            var lastIndex = -1;
+            foreach (var item in items)
+            {
+                var index = IndexOf(item);
+
+                // An item that is listed more than once removes its next occurrence.
+                while (index >= 0 && toRemove != null && toRemove[index])
+                {
+                    index = IndexOf(item, index + 1);
+                }
+
+                if (index < 0)
+                {
+                    continue;
+                }
+
+                toRemove ??= new BitArray(Count);
+                toRemove[index] = true;
+                removeCount++;
+                firstIndex = Math.Min(firstIndex, index);
+                lastIndex = Math.Max(lastIndex, index);
+            }
+
+            if (removeCount == 0)
+            {
+                return;
+            }
+
+            var isBlock = lastIndex - firstIndex + 1 == removeCount;
+            var removedItems = isBlock ? new T[removeCount] : Array.Empty<T>();
+            for (var i = 0; i < removedItems.Length; i++)
+            {
+                removedItems[i] = this[firstIndex + i];
+            }
+
             using (SuppressEvents())
             {
-                foreach (var item in items)
+                for (var index = lastIndex; index >= firstIndex; index--)
                 {
-                    Remove(item);
+                    if (toRemove[index])
+                    {
+                        RemoveAt(index);
+                    }
                 }
             }
-            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+
+            OnCollectionChanged(isBlock
+                ? new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, removedItems, firstIndex)
+                : new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+        }
+
+        private int IndexOf(T item, int startIndex)
+        {
+            var comparer = EqualityComparer<T>.Default;
+            for (var index = startIndex; index < Count; index++)
+            {
+                if (comparer.Equals(this[index], item))
+                {
+                    return index;
+                }
+            }
+
+            return -1;
         }
 
         /// <summary>

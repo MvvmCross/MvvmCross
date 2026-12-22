@@ -228,6 +228,7 @@ namespace MvvmCross.UnitTest.ViewModels
         [Arguments(3, 0, 2)]
         [Arguments(1, 5, 2)]
         [Arguments(1, 5, 6)]
+        [Arguments(1, int.MaxValue, 2)]
         public async Task ReplaceRangeOutsideTheCollectionThrowsAndLeavesItUnchangedTest(
             int firstIndex, int oldSize, int newItemCount)
         {
