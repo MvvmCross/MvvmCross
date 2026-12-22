@@ -70,10 +70,7 @@ namespace MvvmCross.Platforms.Android.Binding.Views
 
         private static void Remove(this ViewGroup viewGroup, int removalIndex, int count)
         {
-            for (var i = 0; i < count; i++)
-            {
-                viewGroup.RemoveViewAt(removalIndex + i);
-            }
+            viewGroup.RemoveViews(removalIndex, count);
         }
 
         private static void Replace(this ViewGroup viewGroup, IAdapter adapter, int startIndex, int count)
