@@ -48,7 +48,7 @@ jobs:
         dir ${{ github.workspace }}\ctrf
     
     - name: Publish Test Report
-      uses: ctrf-io/github-test-reporter@15e755e3b91ecb55ad8f58428be50691d30d4c41 # v1.5.0
+      uses: ctrf-io/github-test-reporter@fdea40942e2afa76f3e6c21a5c411f934c2a0404 # v1.6.0
       with:
         report-path: ${{ github.workspace }}/ctrf/*.ctrf.json
         summary-report: true
